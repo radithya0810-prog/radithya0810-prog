@@ -55,7 +55,9 @@ Halo! Saya **Radhitya Azmi** — pembelajar pemula yang sedang antusias menekuni
 <h3 align="center">Connect With Me</h3>
 
 <p align="center">
-  <a href="mailto:radithya0810@gmail.com"><img src="https://img.shields.io/badge/Email-161b2e?style=for-the-badge&logo=gmail&logoColor=fff" alt="Email" /></a>&nbsp;&nbsp;<a href="https://www.linkedin.com/in/radithya-azmi-yusuf-661a24412"><img src="https://custom-icon-badges.demolab.com/badge/LinkedIn-1f355e?style=for-the-badge&logo=linkedin-white&logoColor=fff" alt="LinkedIn" /></a>
+  <a href="mailto:radithya0810@gmail.com"><img src="https://img.shields.io/badge/Email-161b2e?style=for-the-badge&logo=gmail&logoColor=fff" alt="Email" /></a>&nbsp;&nbsp;
+  <a href="https://www.linkedin.com/in/radhitya-azmi-yusuf-661a24412/"><img src="https://custom-icon-badges.demolab.com/badge/LinkedIn-1f355e?style=for-the-badge&logo=linkedin-white&logoColor=fff" alt="LinkedIn" />
+  </a>
 </p>
 
 <br />
