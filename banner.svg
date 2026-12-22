@@ -1,9 +1,6 @@
 import xml.etree.ElementTree as ET
-import weasyprint
-import pypdfium2 as pdfium
-import os
 
-svg_content = '''<svg width="854" height="230" viewBox="0 0 854 230" xmlns="http://www.w3.org/2000/svg">
+clean_svg = '''<svg width="854" height="230" viewBox="0 0 854 230" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <!-- Deep Tokyo Night Background Gradient -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -307,21 +304,7 @@ svg_content = '''<svg width="854" height="230" viewBox="0 0 854 230" xmlns="http
 
   <!-- Crisp Outer Border -->
   <rect x="0.75" y="0.75" width="852.5" height="228.5" rx="14" ry="14" fill="none" stroke="#70a5fd" stroke-opacity="0.3" stroke-width="1.5" />
-</svg>
-'''
+</svg>'''
 
-ET.fromstring(svg_content)
-with open('banner.svg', 'w', encoding='utf-8') as f:
-    f.write(svg_content)
-
-# Test render with WeasyPrint
-html = f"""<html><head><style>
-@page {{ size: 854px 230px; margin: 0; }}
-body {{ margin: 0; padding: 0; background: #0d111a; }}
-</style></head><body>{svg_content}</body></html>"""
-
-pdf_bytes = weasyprint.HTML(string=html).write_pdf()
-doc = pdfium.PdfDocument(pdf_bytes)
-img = doc[0].render(scale=1.5).to_pil()
-img.save('banner_preview.png')
-print("XML valid! Size:", len(svg_content.encode('utf-8')), "bytes. Preview saved.")
+ET.fromstring(clean_svg)
+print("Valid SVG! Lines:", len(clean_svg.splitlines()))
