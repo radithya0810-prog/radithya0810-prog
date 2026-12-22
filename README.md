@@ -14,8 +14,8 @@
 
 Halo! Saya **Radhitya Azmi** — seorang pembelajar pemula yang sedang jatuh cinta dengan dunia pemrograman. Profil ini adalah ruang dokumentasi perjalanan saya dari dasar, mulai dari memahami logika kode sampai membangun proyek nyata sedikit demi sedikit.
 
-- **Saat ini:** Sedang mempelajari dasar-dasar pemrograman dan cara kerja Git & GitHub.
-- **Target:** Membangun kebiasaan *ngoding* rutin dan merilis proyek latihan pertama di sini.
+- **Saat ini:** Sedang mempelajari dasar-dasar pemrograman (termasuk bahasa **C**) serta cara kerja Git & GitHub.
+- **Target:** Membangun kebiasaan *ngoding* rutin dan merilis proyek latihan sedikit demi sedikit di sini.
 - **Terbuka untuk:** Diskusi santai, *feedback* kode, atau belajar bareng sesama pemula.
 
 ---
@@ -23,16 +23,23 @@ Halo! Saya **Radhitya Azmi** — seorang pembelajar pemula yang sedang jatuh cin
 ### Tools & Bahasa yang Sedang Dipelajari
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=html,css,js,py,git,github,vscode&theme=dark" alt="Tech Stack" />
+  <img src="https://skillicons.dev/icons?i=c,html,css,js,py,git,github,vscode&theme=dark" alt="Tech Stack" />
 </p>
+
+---
+
+### Proyek & Latihan Pilihan
+
+- **[Koding\_\_iseng](https://github.com/radithya0810-prog/Koding__iseng)** — Repositori latihan & eksperimen program sederhana menggunakan bahasa **C**.  
+  <img src="https://img.shields.io/badge/Language-C-1a1b27?style=flat-square&logo=c&logoColor=70a5fd" alt="Language C" />
 
 ---
 
 ### Statistik GitHub
 
 <p align="center">
-  <img height="170em" src="https://github-readme-stats.vercel.app/api?username=radithya0810-prog&show_icons=true&theme=tokyonight&hide_border=true" alt="GitHub Stats" />
-  <img height="170em" src="https://github-readme-stats.vercel.app/api/top-langs/?username=radithya0810-prog&layout=compact&theme=tokyonight&hide_border=true" alt="Top Languages" />
+  <img height="170em" src="https://github-stats-extended.vercel.app/api?username=radithya0810-prog&show_icons=true&theme=tokyonight&hide_border=true" alt="GitHub Stats" />
+  <img height="170em" src="https://github-stats-extended.vercel.app/api/top-langs/?username=radithya0810-prog&layout=compact&theme=tokyonight&hide_border=true" alt="Top Languages" />
 </p>
 
 <p align="center">
