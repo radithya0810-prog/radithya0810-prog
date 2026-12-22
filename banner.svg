@@ -1,0 +1,327 @@
+import xml.etree.ElementTree as ET
+import weasyprint
+import pypdfium2 as pdfium
+import os
+
+svg_content = '''<svg width="854" height="230" viewBox="0 0 854 230" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep Tokyo Night Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d111a" />
+      <stop offset="48%" stop-color="#181c30" />
+      <stop offset="100%" stop-color="#1f355c" />
+    </linearGradient>
+
+    <!-- Moving Top Accent Beam -->
+    <linearGradient id="accentBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#70a5fd" stop-opacity="0" />
+      <stop offset="35%" stop-color="#7dcfff" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#bb9af7" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#70a5fd" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Meteor Gradient -->
+    <linearGradient id="meteorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7dcfff" stop-opacity="0" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95" />
+    </linearGradient>
+
+    <!-- Smooth Multi-Stop Ambient Orbs -->
+    <radialGradient id="orbBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#70a5fd" stop-opacity="0.28" />
+      <stop offset="45%" stop-color="#70a5fd" stop-opacity="0.11" />
+      <stop offset="80%" stop-color="#70a5fd" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#70a5fd" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orbPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#bb9af7" stop-opacity="0.24" />
+      <stop offset="45%" stop-color="#bb9af7" stop-opacity="0.09" />
+      <stop offset="80%" stop-color="#bb9af7" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#bb9af7" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Wave Gradients -->
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#70a5fd" stop-opacity="0.24" />
+      <stop offset="50%" stop-color="#bb9af7" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#7dcfff" stop-opacity="0.24" />
+    </linearGradient>
+    <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a2744" stop-opacity="0.58" />
+      <stop offset="50%" stop-color="#0f1526" stop-opacity="0.68" />
+      <stop offset="100%" stop-color="#1a2744" stop-opacity="0.58" />
+    </linearGradient>
+
+    <!-- Subtle Tech Grid -->
+    <pattern id="gridPat" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#70a5fd" stroke-opacity="0.065" stroke-width="1" />
+    </pattern>
+
+    <!-- Rounded Frame Clip -->
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="854" height="230" rx="14" ry="14" />
+    </clipPath>
+
+    <style>
+      .tag {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace;
+        font-size: 12px;
+        font-weight: 600;
+        fill: #7dcfff;
+        letter-spacing: 1.8px;
+      }
+      .title {
+        font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, 'DejaVu Sans', sans-serif;
+        font-size: 46px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+      }
+      .subtitle {
+        font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, 'DejaVu Sans', sans-serif;
+        font-size: 15px;
+        font-weight: 500;
+        fill: #cbd5e1;
+        letter-spacing: 0.2px;
+      }
+      .badgeText {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace;
+        font-size: 11px;
+        font-weight: 600;
+        fill: #93c5fd;
+        letter-spacing: 0.6px;
+      }
+
+      /* Flowing Waves */
+      .waveSlow { animation: waveMove 11s linear infinite; }
+      .waveFast { animation: waveMoveRev 7.5s linear infinite; }
+      @keyframes waveMove {
+        0% { transform: translateX(0px); }
+        100% { transform: translateX(-854px); }
+      }
+      @keyframes waveMoveRev {
+        0% { transform: translateX(-854px); }
+        100% { transform: translateX(0px); }
+      }
+
+      /* Floating Ambient Orbs */
+      .orbLeft { animation: orbDriftA 10s ease-in-out infinite; }
+      .orbRight { animation: orbDriftB 12s ease-in-out infinite; }
+      @keyframes orbDriftA {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(65px, 24px); }
+      }
+      @keyframes orbDriftB {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(-70px, -22px); }
+      }
+
+      /* Rising Particle Drift */
+      .rise1 { animation: riseUp 8s linear infinite; }
+      .rise2 { animation: riseUp 10s linear infinite 2.2s; }
+      .rise3 { animation: riseUp 7.5s linear infinite 4.0s; }
+      .rise4 { animation: riseUp 11s linear infinite 1.1s; }
+      .rise5 { animation: riseUp 9s linear infinite 5.5s; }
+      .rise6 { animation: riseUp 8.5s linear infinite 3.0s; }
+      @keyframes riseUp {
+        0% { transform: translateY(35px); opacity: 0; }
+        18% { opacity: 0.9; }
+        82% { opacity: 0.8; }
+        100% { transform: translateY(-210px); opacity: 0; }
+      }
+
+      /* Diagonal Shooting Stars */
+      .meteor1 { animation: shoot1 5.8s ease-in infinite; }
+      .meteor2 { animation: shoot2 7.6s ease-in infinite 2.6s; }
+      @keyframes shoot1 {
+        0% { transform: translate(-180px, -60px) rotate(16deg); opacity: 0; }
+        3% { opacity: 0.95; }
+        18% { transform: translate(980px, 210px) rotate(16deg); opacity: 0; }
+        100% { transform: translate(980px, 210px) rotate(16deg); opacity: 0; }
+      }
+      @keyframes shoot2 {
+        0% { transform: translate(120px, -80px) rotate(16deg); opacity: 0; }
+        3% { opacity: 0.85; }
+        16% { transform: translate(1100px, 190px) rotate(16deg); opacity: 0; }
+        100% { transform: translate(1100px, 190px) rotate(16deg); opacity: 0; }
+      }
+
+      /* Gentle Bobbing for Constellations */
+      .floatLeft { animation: gentleBob 6.5s ease-in-out infinite; }
+      .floatRight { animation: gentleBob 8s ease-in-out infinite reverse; }
+      @keyframes gentleBob {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-9px); }
+      }
+
+      /* Top Scanner Beam */
+      .scanLine { animation: scanAcross 4.2s ease-in-out infinite; }
+      @keyframes scanAcross {
+        0% { transform: translateX(-260px); }
+        100% { transform: translateX(920px); }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Base Background + Tech Grid -->
+    <rect width="854" height="230" fill="url(#bgGrad)" />
+    <rect width="854" height="230" fill="url(#gridPat)" />
+
+    <!-- Moving Ambient Orbs -->
+    <circle class="orbLeft" cx="150" cy="68" r="165" fill="url(#orbBlue)" />
+    <circle class="orbRight" cx="715" cy="148" r="175" fill="url(#orbPurple)" />
+
+    <!-- Diagonal Shooting Stars -->
+    <g class="meteor1" opacity="0">
+      <rect x="0" y="30" width="110" height="2" rx="1" fill="url(#meteorGrad)" />
+      <circle cx="110" cy="31" r="2.2" fill="#ffffff" />
+    </g>
+    <g class="meteor2" opacity="0">
+      <rect x="0" y="18" width="90" height="1.8" rx="1" fill="url(#meteorGrad)" />
+      <circle cx="90" cy="18.9" r="2" fill="#7dcfff" />
+    </g>
+
+    <!-- Left Constellation Network -->
+    <g class="floatLeft">
+      <g stroke="#70a5fd" stroke-opacity="0.26" stroke-width="1.1">
+        <line x1="58" y1="54" x2="128" y2="98" />
+        <line x1="128" y1="98" x2="86" y2="156" />
+        <line x1="128" y1="98" x2="196" y2="60" />
+        <line x1="58" y1="54" x2="196" y2="60" stroke-opacity="0.14" />
+      </g>
+      <circle cx="58" cy="54" r="3.2" fill="#7dcfff">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.8s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="128" cy="98" r="2.8" fill="#ffffff">
+        <animate attributeName="r" values="2.2;4.2;2.2" dur="3.4s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="1;0.45;1" dur="3.4s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="86" cy="156" r="2.8" fill="#bb9af7">
+        <animate attributeName="opacity" values="0.95;0.3;0.95" dur="4s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="196" cy="60" r="2.3" fill="#70a5fd">
+        <animate attributeName="opacity" values="0.9;0.35;0.9" dur="3.1s" repeatCount="indefinite" />
+      </circle>
+    </g>
+
+    <!-- Right Constellation Network -->
+    <g class="floatRight">
+      <g stroke="#7dcfff" stroke-opacity="0.24" stroke-width="1.1">
+        <line x1="668" y1="62" x2="736" y2="96" />
+        <line x1="736" y1="96" x2="796" y2="50" />
+        <line x1="736" y1="96" x2="778" y2="156" />
+        <line x1="668" y1="62" x2="778" y2="156" stroke-opacity="0.12" />
+      </g>
+      <circle cx="668" cy="62" r="2.6" fill="#bb9af7">
+        <animate attributeName="opacity" values="0.95;0.3;0.95" dur="3.6s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="736" cy="96" r="3.2" fill="#ffffff">
+        <animate attributeName="r" values="2.4;4.5;2.4" dur="3.2s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="1;0.4;1" dur="3.2s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="796" cy="50" r="2.5" fill="#7dcfff">
+        <animate attributeName="opacity" values="1;0.3;1" dur="2.9s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="778" cy="156" r="3" fill="#70a5fd">
+        <animate attributeName="opacity" values="0.9;0.35;0.9" dur="4.2s" repeatCount="indefinite" />
+      </circle>
+    </g>
+
+    <!-- Rising Bokeh / Star Particles -->
+    <circle class="rise1" cx="115" cy="195" r="2.6" fill="#7dcfff" opacity="0" />
+    <circle class="rise2" cx="242" cy="200" r="2.0" fill="#bb9af7" opacity="0" />
+    <circle class="rise3" cx="368" cy="205" r="1.9" fill="#ffffff" opacity="0" />
+    <circle class="rise4" cx="512" cy="198" r="2.2" fill="#7dcfff" opacity="0" />
+    <circle class="rise5" cx="628" cy="202" r="2.5" fill="#70a5fd" opacity="0" />
+    <circle class="rise6" cx="748" cy="196" r="2.1" fill="#bb9af7" opacity="0" />
+
+    <!-- Static Twinkling Starfield -->
+    <circle cx="42" cy="118" r="1.6" fill="#cbd5e1">
+      <animate attributeName="opacity" values="0.9;0.2;0.9" dur="3.1s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="164" cy="168" r="1.8" fill="#7dcfff">
+      <animate attributeName="opacity" values="0.8;0.2;0.8" dur="4.3s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="235" cy="36" r="1.7" fill="#bb9af7">
+      <animate attributeName="opacity" values="1;0.25;1" dur="2.7s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="312" cy="28" r="1.4" fill="#ffffff">
+      <animate attributeName="opacity" values="0.95;0.2;0.95" dur="3.8s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="546" cy="24" r="1.6" fill="#7dcfff">
+      <animate attributeName="opacity" values="0.9;0.25;0.9" dur="4.1s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="614" cy="38" r="1.8" fill="#70a5fd">
+      <animate attributeName="opacity" values="1;0.3;1" dur="3.3s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="816" cy="112" r="1.6" fill="#cbd5e1">
+      <animate attributeName="opacity" values="0.85;0.2;0.85" dur="3.9s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="696" cy="164" r="1.9" fill="#7dcfff">
+      <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2.9s" repeatCount="indefinite" />
+    </circle>
+
+    <!-- Double Seamless Animated Bottom Waves -->
+    <g class="waveSlow">
+      <path d="M0,186 C142,158 284,210 427,186 C570,162 712,210 854,186 C996,158 1138,210 1281,186 C1424,162 1566,210 1708,186 L1708,230 L0,230 Z" fill="url(#waveGrad1)" />
+    </g>
+    <g class="waveFast">
+      <path d="M0,200 C170,178 300,218 427,200 C554,182 690,218 854,200 C1024,178 1154,218 1281,200 C1408,182 1544,218 1708,200 L1708,230 L0,230 Z" fill="url(#waveGrad2)" />
+    </g>
+
+    <!-- Center Content -->
+    <!-- Small Glowing Status Tag -->
+    <g>
+      <circle cx="281" cy="56" r="3.8" fill="#4ade80">
+        <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite" />
+        <animate attributeName="r" values="3.2;4.4;3.2" dur="1.8s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="281" cy="56" r="7" fill="#4ade80" fill-opacity="0.22">
+        <animate attributeName="r" values="4;10;4" dur="1.8s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.45;0;0.45" dur="1.8s" repeatCount="indefinite" />
+      </circle>
+      <text x="436" y="60" text-anchor="middle" class="tag">// LEARNING &amp; BUILDING IN PUBLIC</text>
+    </g>
+
+    <!-- Subtle Glow Shadow + Color-Shifting Title -->
+    <text x="427" y="118" text-anchor="middle" class="title" fill="#0d111a" fill-opacity="0.5" dy="2">Radhitya Azmi</text>
+    <text x="427" y="118" text-anchor="middle" class="title" fill="#7dcfff" fill-opacity="0.22" dy="0">
+      Radhitya Azmi
+      <animate attributeName="fill" values="#7dcfff;#bb9af7;#70a5fd;#7dcfff" dur="5s" repeatCount="indefinite" />
+    </text>
+    <text x="427" y="118" text-anchor="middle" class="title" fill="#ffffff">
+      Radhitya Azmi
+      <animate attributeName="fill" values="#ffffff;#dbeafe;#e0f2fe;#f3e8ff;#ffffff" dur="5.5s" repeatCount="indefinite" />
+    </text>
+
+    <!-- Subtitle -->
+    <text x="427" y="150" text-anchor="middle" class="subtitle">Beginner Developer  •  Learning to Code, One Commit at a Time</text>
+
+    <!-- Subtle Code Bracket Accent Pill -->
+    <rect x="307" y="166" width="240" height="24" rx="12" fill="#0f172a" fill-opacity="0.6" stroke="#70a5fd" stroke-opacity="0.38" stroke-width="1" />
+    <text x="427" y="182" text-anchor="middle" class="badgeText">&lt;c /&gt;  •  &lt;web /&gt;  •  &lt;git /&gt;</text>
+
+    <!-- Top Animated Light Beam -->
+    <rect class="scanLine" x="0" y="0" width="240" height="2.5" fill="url(#accentBeam)" />
+  </g>
+
+  <!-- Crisp Outer Border -->
+  <rect x="0.75" y="0.75" width="852.5" height="228.5" rx="14" ry="14" fill="none" stroke="#70a5fd" stroke-opacity="0.3" stroke-width="1.5" />
+</svg>
+'''
+
+ET.fromstring(svg_content)
+with open('banner.svg', 'w', encoding='utf-8') as f:
+    f.write(svg_content)
+
+# Test render with WeasyPrint
+html = f"""<html><head><style>
+@page {{ size: 854px 230px; margin: 0; }}
+body {{ margin: 0; padding: 0; background: #0d111a; }}
+</style></head><body>{svg_content}</body></html>"""
+
+pdf_bytes = weasyprint.HTML(string=html).write_pdf()
+doc = pdfium.PdfDocument(pdf_bytes)
+img = doc[0].render(scale=1.5).to_pil()
+img.save('banner_preview.png')
+print("XML valid! Size:", len(svg_content.encode('utf-8')), "bytes. Preview saved.")
