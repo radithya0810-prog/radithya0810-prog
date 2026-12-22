@@ -1,8 +1,0 @@
-import os, glob
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-
-# List available TTF/OTF fonts
-fonts = glob.glob('/usr/share/fonts/**/*.ttf', recursive=True) + glob.glob('/usr/share/fonts/**/*.otf', recursive=True)
-for f in sorted(fonts)[:40]:
-    print(f)
-print("Total fonts:", len(fonts))
