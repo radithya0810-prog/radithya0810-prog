@@ -1,0 +1,301 @@
+name: Generate Animated Banner
+
+on:
+  push:
+    paths:
+      - ".github/workflows/banner.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-banner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y fonts-noto-core fonts-dejavu-core
+          pip install pillow numpy
+
+      - name: Generate assets/banner.gif
+        run: |
+          cat << 'EOF' > make_banner.py
+          import math, os
+          import numpy as np
+          from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+          W, H = 854, 230
+          SCALE = 2
+          SW, SH = W * SCALE, H * SCALE
+          N_FRAMES = 44
+          DURATION_MS = 75
+
+          def load_font(candidates, size):
+              for p in candidates:
+                  if os.path.exists(p):
+                      return ImageFont.truetype(p, size)
+              raise FileNotFoundError(candidates)
+
+          font_tag = load_font([
+              "/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+          ], 12 * SCALE)
+          font_title = load_font([
+              "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          ], 48 * SCALE)
+          font_sub = load_font([
+              "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          ], 15 * SCALE)
+          font_pill = load_font([
+              "/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+          ], 11 * SCALE)
+
+          yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+
+          bayer4 = np.array([
+              [0, 8, 2, 10],
+              [12, 4, 14, 6],
+              [3, 11, 1, 9],
+              [15, 7, 13, 5],
+          ], dtype=np.float32) / 16.0 - 0.5
+          bayer_tile = np.tile(bayer4, (H // 4 + 1, W // 4 + 1))[:H, :W][..., None] * 2.2
+
+          t_grad = np.clip((xx / (W - 1)) * 0.72 + (yy / (H - 1)) * 0.28, 0.0, 1.0)
+          c0 = np.array([11, 15, 25], dtype=np.float32)
+          c1 = np.array([22, 27, 46], dtype=np.float32)
+          c2 = np.array([31, 53, 94], dtype=np.float32)
+          base_bg = np.where(
+              t_grad[..., None] < 0.5,
+              c0 + (c1 - c0) * (t_grad[..., None] / 0.5),
+              c1 + (c2 - c1) * ((t_grad[..., None] - 0.5) / 0.5),
+          )
+
+          grid_mask = ((xx.astype(np.int32) % 32 == 0) | (yy.astype(np.int32) % 32 == 0)).astype(np.float32)
+          grid_col = np.array([112, 165, 253], dtype=np.float32)
+          base_bg = base_bg * (1.0 - 0.055 * grid_mask[..., None]) + grid_col * (0.055 * grid_mask[..., None])
+          inter_mask = ((xx.astype(np.int32) % 32 == 0) & (yy.astype(np.int32) % 32 == 0)).astype(np.float32)
+          base_bg = np.clip(base_bg + grid_col * (0.065 * inter_mask[..., None]), 0, 255)
+
+          def make_layer(draw_fn):
+              img = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+              draw_fn(ImageDraw.Draw(img))
+              return img.resize((W, H), Image.LANCZOS)
+
+          def tracked_width(text, font, tracking=0):
+              return sum(font.getlength(ch) + (tracking if i < len(text) - 1 else 0) for i, ch in enumerate(text))
+
+          def draw_tracked(draw, cx, y, text, font, fill, tracking=0):
+              x = cx - tracked_width(text, font, tracking) / 2.0
+              for ch in text:
+                  draw.text((x, y), ch, font=font, fill=fill)
+                  x += font.getlength(ch) + tracking
+
+          def layer_to_np(img):
+              arr = np.array(img, dtype=np.float32)
+              return arr[..., :3], arr[..., 3:4] / 255.0
+
+          tag_text = "// LEARNING & BUILDING IN PUBLIC"
+          tag_track = 2.0 * SCALE
+          tag_w = tracked_width(tag_text, font_tag, tag_track)
+          tag_cx = SW / 2.0 + 10 * SCALE
+          dot_cx = (tag_cx - tag_w / 2.0 - 15 * SCALE) / SCALE
+          dot_cy = 51.5
+          tag_rgb, tag_a = layer_to_np(make_layer(lambda d: draw_tracked(d, tag_cx, 43 * SCALE, tag_text, font_tag, (125, 207, 255, 255), tag_track)))
+
+          title_alpha_img = Image.new("L", (SW, SH), 0)
+          draw_tracked(ImageDraw.Draw(title_alpha_img), SW / 2.0, 70 * SCALE, "Radhitya Azmi", font_title, 255, 0.8 * SCALE)
+          title_alpha = np.array(title_alpha_img.resize((W, H), Image.LANCZOS), dtype=np.float32) / 255.0
+          title_glow = np.array(title_alpha_img.filter(ImageFilter.GaussianBlur(7 * SCALE)).resize((W, H), Image.LANCZOS), dtype=np.float32) / 255.0
+          shadow_img = Image.new("L", (SW, SH), 0)
+          shadow_img.paste(title_alpha_img, (0, 3 * SCALE))
+          title_shadow = np.array(shadow_img.filter(ImageFilter.GaussianBlur(3 * SCALE)).resize((W, H), Image.LANCZOS), dtype=np.float32) / 255.0
+
+          sub_rgb, sub_a = layer_to_np(make_layer(lambda d: draw_tracked(d, SW / 2.0, 134 * SCALE, "Beginner Developer  \u2022  Learning to Code, One Commit at a Time", font_sub, (203, 213, 225, 248), 0.3 * SCALE)))
+
+          pill_w, pill_h = 236 * SCALE, 26 * SCALE
+          px0, py0 = (SW - pill_w) / 2.0, 165 * SCALE
+          def draw_pill(d):
+              d.rounded_rectangle([px0, py0, px0 + pill_w, py0 + pill_h], radius=pill_h / 2.0, fill=(11, 17, 32, 168), outline=(112, 165, 253, 108), width=int(1.2 * SCALE))
+              draw_tracked(d, SW / 2.0, py0 + 5.5 * SCALE, "<c />  \u2022  <web />  \u2022  <git />", font_pill, (147, 197, 253, 255), 0.6 * SCALE)
+          pill_rgb, pill_a = layer_to_np(make_layer(draw_pill))
+
+          def draw_frame(d):
+              d.rectangle([0.5 * SCALE, 0.5 * SCALE, SW - 1.5 * SCALE, SH - 1.5 * SCALE], outline=(112, 165, 253, 72), width=SCALE)
+              tk, pad, col, w_tk = 16 * SCALE, 10 * SCALE, (125, 207, 255, 135), int(1.6 * SCALE)
+              d.line([(pad, pad + tk), (pad, pad), (pad + tk, pad)], fill=col, width=w_tk)
+              d.line([(SW - pad - tk, pad), (SW - pad, pad), (SW - pad, pad + tk)], fill=col, width=w_tk)
+              d.line([(pad, SH - pad - tk), (pad, SH - pad), (pad + tk, SH - pad)], fill=col, width=w_tk)
+              d.line([(SW - pad - tk, SH - pad), (SW - pad, SH - pad), (SW - pad, SH - pad - tk)], fill=col, width=w_tk)
+          frame_rgb, frame_a = layer_to_np(make_layer(draw_frame))
+
+          rng = np.random.default_rng(42)
+          p_cols = [
+              np.array([125, 207, 255], dtype=np.float32),
+              np.array([187, 154, 247], dtype=np.float32),
+              np.array([112, 165, 253], dtype=np.float32),
+              np.array([255, 255, 255], dtype=np.float32),
+          ]
+          rising = []
+          for i in range(16):
+              px = rng.uniform(30, W - 30)
+              if 280 < px < 574 and i % 3 != 0:
+                  px = rng.choice([rng.uniform(30, 250), rng.uniform(600, W - 30)])
+              rising.append((px, rng.uniform(0, 1), rng.uniform(1.3, 2.5), rng.uniform(3.0, 8.0), p_cols[i % 4], rng.uniform(0.5, 0.88)))
+
+          stars = []
+          for i in range(12):
+              sx, sy = rng.uniform(24, W - 24), rng.uniform(16, 185)
+              if 250 < sx < 604 and 45 < sy < 165:
+                  sy = rng.choice([rng.uniform(14, 38), rng.uniform(170, 192)])
+              stars.append((sx, sy, rng.uniform(1.1, 1.9), rng.uniform(0, 2 * math.pi), int(rng.choice([1, 2])), p_cols[i % 4]))
+
+          left_nodes = [(56, 52), (126, 98), (82, 158), (194, 58), (156, 146)]
+          left_edges = [(0, 1), (1, 2), (1, 3), (0, 3), (1, 4), (2, 4)]
+          right_nodes = [(664, 56), (736, 94), (798, 46), (776, 158), (696, 144)]
+          right_edges = [(0, 1), (1, 2), (1, 3), (0, 4), (4, 3), (0, 2)]
+
+          def add_glow(canvas, cx, cy, r, color, alpha=1.0):
+              x0, x1 = max(0, int(cx - r * 4.2)), min(W, int(cx + r * 4.2) + 1)
+              y0, y1 = max(0, int(cy - r * 4.2)), min(H, int(cy + r * 4.2) + 1)
+              if x0 >= x1 or y0 >= y1:
+                  return
+              d2 = (xx[y0:y1, x0:x1] - cx) ** 2 + (yy[y0:y1, x0:x1] - cy) ** 2
+              s = np.clip((np.exp(-d2 / (2.0 * (r * 0.65) ** 2)) + 0.4 * np.exp(-d2 / (2.0 * (r * 2.0) ** 2))) * alpha, 0.0, 1.0)[..., None]
+              canvas[y0:y1, x0:x1] = np.clip(canvas[y0:y1, x0:x1] + color * s, 0, 255)
+
+          def blend(canvas, rgb, a):
+              return canvas * (1.0 - a) + rgb * a
+
+          raw_frames = []
+          for f in range(N_FRAMES):
+              p = f / N_FRAMES
+              ang = 2.0 * math.pi * p
+              canvas = base_bg.copy()
+
+              o1 = np.exp(-(((xx - (165.0 + 44.0 * math.sin(ang))) ** 2 + (yy - (75.0 + 18.0 * math.cos(ang))) ** 2) / (2.0 * 118.0 ** 2)))
+              o2 = np.exp(-(((xx - (695.0 - 48.0 * math.sin(ang))) ** 2 + (yy - (142.0 - 20.0 * math.cos(ang))) ** 2) / (2.0 * 124.0 ** 2)))
+              o3 = np.exp(-(((xx - 427.0) ** 2 / (2.0 * 195.0 ** 2)) + ((yy - 102.0) ** 2 / (2.0 * 52.0 ** 2))))
+              canvas += np.array([112, 165, 253], dtype=np.float32) * (0.28 * o1[..., None])
+              canvas += np.array([187, 154, 247], dtype=np.float32) * (0.24 * o2[..., None])
+              canvas += np.array([125, 207, 255], dtype=np.float32) * (0.09 * o3[..., None])
+
+              for sp, span, xs, ys, vx, vy, tlen, mcol in [
+                  (0.05, 0.24, -40, 20, 960, 120, 88, np.array([255, 255, 255], dtype=np.float32)),
+                  (0.54, 0.22, 140, 14, 780, 110, 74, np.array([125, 207, 255], dtype=np.float32)),
+              ]:
+                  if sp <= p <= sp + span:
+                      u = (p - sp) / span
+                      fade = math.sin(u * math.pi)
+                      hx, hy = xs + vx * u, ys + vy * u
+                      nm = math.hypot(vx, vy)
+                      ux, uy = vx / nm, vy / nm
+                      for s in range(15):
+                          fr = s / 15
+                          tx, ty = hx - ux * tlen * fr, hy - uy * tlen * fr
+                          if -5 <= tx <= W + 5 and -5 <= ty <= H + 5:
+                              add_glow(canvas, tx, ty, 1.25 * (1.0 - 0.55 * fr), mcol, fade * (1.0 - fr) ** 1.65 * 0.7)
+                      add_glow(canvas, hx, hy, 2.2, np.array([255, 255, 255], dtype=np.float32), fade * 0.95)
+
+              for sx, sy, sr, sph, freq, scol in stars:
+                  tw = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(freq * ang + sph))
+                  add_glow(canvas, sx, sy, sr, scol, tw * 0.85)
+
+              cimg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              cd = ImageDraw.Draw(cimg)
+              l_pts = [(x + 3.0 * math.cos(ang), y - 6.0 * math.sin(ang)) for x, y in left_nodes]
+              r_pts = [(x - 3.0 * math.cos(ang), y + 6.0 * math.sin(ang)) for x, y in right_nodes]
+              for a, b in left_edges:
+                  cd.line([l_pts[a], l_pts[b]], fill=(112, 165, 253, 62), width=1)
+              for a, b in right_edges:
+                  cd.line([r_pts[a], r_pts[b]], fill=(125, 207, 255, 58), width=1)
+              canvas = blend(canvas, *layer_to_np(cimg))
+              lcols = [p_cols[0], p_cols[3], p_cols[1], p_cols[2], p_cols[0]]
+              rcols = [p_cols[1], p_cols[3], p_cols[0], p_cols[2], p_cols[1]]
+              for idx, (nx, ny) in enumerate(l_pts):
+                  pu = 0.55 + 0.45 * math.sin(ang + idx * 1.3)
+                  add_glow(canvas, nx, ny, 2.2 + 0.65 * pu, lcols[idx], 0.65 + 0.35 * pu)
+              for idx, (nx, ny) in enumerate(r_pts):
+                  pu = 0.55 + 0.45 * math.cos(ang + idx * 1.1)
+                  add_glow(canvas, nx, ny, 2.2 + 0.65 * pu, rcols[idx], 0.65 + 0.35 * pu)
+
+              for px0_p, ph, pr, sway, pcol, pa in rising:
+                  u = (ph + p) % 1.0
+                  add_glow(canvas, px0_p + sway * math.sin(2.0 * math.pi * u + ph * 6.0), (H + 12.0) - u * (H + 24.0), pr, pcol, pa * math.sin(u * math.pi) ** 0.7)
+
+              w1_y = 186.0 + 13.0 * np.sin(2.0 * math.pi * (xx / W * 2.0 + p)) + 4.5 * np.sin(2.0 * math.pi * (xx / W * 3.0 - p))
+              wt = xx / W
+              w1_col = np.clip(
+                  np.array([112, 165, 253], dtype=np.float32) * (1.0 - wt[..., None])
+                  + np.array([187, 154, 247], dtype=np.float32) * (0.5 + 0.5 * np.sin(wt * math.pi))[..., None] * 0.7
+                  + np.array([125, 207, 255], dtype=np.float32) * wt[..., None] * 0.6,
+                  0, 255,
+              )
+              canvas = blend(canvas, w1_col, (np.clip((yy - w1_y) / 1.5, 0.0, 1.0) * 0.25)[..., None])
+              w2_y = 200.0 + 11.0 * np.sin(2.0 * math.pi * (xx / W - p) + 1.2) + 4.0 * np.cos(2.0 * math.pi * (xx / W * 2.0 + p))
+              canvas = blend(canvas, np.array([14, 22, 42], dtype=np.float32), (np.clip((yy - w2_y) / 1.5, 0.0, 1.0) * 0.54)[..., None])
+              canvas = np.clip(canvas + np.array([125, 207, 255], dtype=np.float32) * (0.28 * np.exp(-((yy - w1_y) ** 2) / 1.6))[..., None], 0, 255)
+
+              canvas = np.clip(canvas + bayer_tile, 0, 255)
+
+              ru = (p * 2.0) % 1.0
+              rd = np.hypot(xx - dot_cx, yy - dot_cy)
+              canvas = blend(canvas, np.array([74, 222, 128], dtype=np.float32), (np.exp(-((rd - (3.5 + ru * 7.0)) ** 2) / 1.1) * (1.0 - ru) * 0.85)[..., None])
+              canvas = blend(canvas, np.array([52, 211, 153], dtype=np.float32), np.clip(np.exp(-(rd ** 2) / (2.0 * 4.5 ** 2)) * (0.45 + 0.15 * math.sin(ang * 2.0)), 0, 0.5)[..., None])
+              canvas = blend(canvas, np.array([74, 222, 128], dtype=np.float32), np.clip((3.3 - rd) / 1.0, 0.0, 1.0)[..., None])
+              canvas = blend(canvas, tag_rgb, tag_a)
+
+              canvas = blend(canvas, np.array([8, 12, 22], dtype=np.float32), (title_shadow * 0.65)[..., None])
+              am = 0.5 + 0.5 * math.sin(ang)
+              acol = np.array([112, 165, 253], dtype=np.float32) * (1 - am) + np.array([187, 154, 247], dtype=np.float32) * am
+              canvas = np.clip(canvas + acol * (title_glow * 0.25)[..., None], 0, 255)
+              shimmer = np.exp(-((xx - (-80.0 + (W + 160.0) * p) - 0.35 * (yy - 95.0)) ** 2) / (2.0 * 78.0 ** 2))
+              tcol = np.array([255, 255, 255], dtype=np.float32) * (1.0 - shimmer[..., None] * 0.55) + np.array([125, 207, 255], dtype=np.float32) * (shimmer[..., None] * 0.55)
+              canvas = blend(canvas, tcol, title_alpha[..., None])
+              canvas = blend(canvas, sub_rgb, sub_a)
+              canvas = blend(canvas, pill_rgb, pill_a)
+
+              bcol = np.array([125, 207, 255], dtype=np.float32) * (1.0 - np.clip(wt, 0, 1)[..., None]) + np.array([187, 154, 247], dtype=np.float32) * np.clip(wt, 0, 1)[..., None]
+              btop = np.exp(-((xx - (-160.0 + (W + 320.0) * p)) ** 2) / (2.0 * 92.0 ** 2))
+              bbot = np.exp(-((xx - ((W + 160.0) - (W + 320.0) * p)) ** 2) / (2.0 * 92.0 ** 2))
+              canvas[0:3, :] = np.clip(canvas[0:3, :] + bcol[0:3, :] * (0.95 * btop[0:3, :, None]), 0, 255)
+              canvas[H - 2:H, :] = np.clip(canvas[H - 2:H, :] + bcol[H - 2:H, :] * (0.75 * bbot[H - 2:H, :, None]), 0, 255)
+
+              canvas = blend(canvas, frame_rgb, frame_a)
+              raw_frames.append(Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8), mode="RGB"))
+
+          mosaic = Image.new("RGB", (W * 3, H * 2))
+          for k, idx in enumerate([0, 7, 14, 22, 30, 38]):
+              mosaic.paste(raw_frames[idx], ((k % 3) * W, (k // 3) * H))
+          pal_img = mosaic.quantize(colors=246, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+          pal = pal_img.getpalette()
+          for i, rgb in enumerate([
+              (74, 222, 128), (52, 211, 153), (34, 197, 94), (25, 110, 72), (18, 65, 50),
+              (125, 207, 255), (187, 154, 247), (255, 255, 255), (203, 213, 225), (11, 15, 25),
+          ]):
+              pal[(246 + i) * 3:(246 + i) * 3 + 3] = rgb
+          pal_img.putpalette(pal)
+
+          os.makedirs("assets", exist_ok=True)
+          q = [fr.quantize(palette=pal_img, dither=Image.Dither.NONE) for fr in raw_frames]
+          q[0].save("assets/banner.gif", save_all=True, append_images=q[1:], duration=DURATION_MS, loop=0, optimize=True)
+          EOF
+          python make_banner.py
+          rm make_banner.py
+
+      - name: Commit assets/banner.gif
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/banner.gif
+          git diff --cached --quiet || git commit -m "chore: generate animated banner"
+          git push
