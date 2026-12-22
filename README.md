@@ -50,7 +50,7 @@ Halo! Saya **Radhitya Azmi** — seorang pembelajar pemula yang sedang jatuh cin
   <a href="https://instagram.com/username_ig_kamu" target="_blank">
     <img src="https://img.shields.io/badge/Instagram-1a1b27?style=for-the-badge&logo=instagram&logoColor=70a5fd" alt="Instagram" />
   </a>
-  <a href="linkedin.com/in/radhitya-azmi-yusuf-661a24412" target="_blank">
+  <a href="https://www.linkedin.com/in/radhitya-azmi-yusuf-661a24412/" target="_blank">
     <img src="https://img.shields.io/badge/LinkedIn-1a1b27?style=for-the-badge&logo=linkedin&logoColor=70a5fd" alt="LinkedIn" />
   </a>
 </p>
