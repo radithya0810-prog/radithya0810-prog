@@ -1,6 +1,6 @@
 <!-- Custom Particle Banner -->
 <p align="center">
-  <img src="./assets/banner.gif" alt="Radhitya Azmi Banner" width="854" />
+  <img src="./assets/banner.gif" alt="Radhitya Azmi Banner" width="950" />
 </p>
 <!-- Animated Typing SVG (wider width & shorter lines so nothing gets clipped) -->
 <p align="center">
