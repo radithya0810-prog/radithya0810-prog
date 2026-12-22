@@ -1,8 +1,11 @@
 <!-- Custom Particle Banner -->
 <p align="center">
-  <img src="./Code_generated_image.gif" alt="Radhitya Azmi Banner" width="854" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d111a,50:181c30,100:1f355c&height=220&section=header&text=Radhitya%20Azmi&fontColor=ffffff&fontSize=56&fontAlignY=40&desc=Beginner%20Developer%20-%20One%20Commit%20at%20a%20Time&descSize=18&descAlignY=63&animation=twinkling" alt="Radhitya Azmi Banner" width="100%" />
 </p>
 
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1000&color=7DCFFF&center=true&vCenter=true&width=700&lines=Learning+and+Building+in+Public;Beginner+Developer;One+Commit+at+a+Time" alt="Typing SVG" />
+</p>
 <!-- Animated Typing SVG (wider width & shorter lines so nothing gets clipped) -->
 <p align="center">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1100&color=70A5FD&center=true&vCenter=true&width=700&lines=Hi%2C+I%27m+Radhitya+Azmi!;Beginner+exploring+the+world+of+coding;Learning+C%2C+Web+Dev+%26+Git+step+by+step;Open+to+learn%2C+build+%26+collaborate!" alt="Typing SVG" />
